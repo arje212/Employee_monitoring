@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Masterlist — CLD{% endblock %}
+{% block page_title %}Employee Masterlist{% endblock %}
+{% block nav_master %}active{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Completed Pre-Employment</div>
+    <span class="badge badge-green">{{ masterlist_employees|length }} employee(s)</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Employee</th>
+          <th>Batch</th>
+          <th>Registered</th>
+          <th>Day 1</th>
+          <th>Day 2</th>
+          <th>Day 3</th>
+          <th>Day 4</th>
+          <th>Final</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for emp in masterlist_employees %}
+        <tr>
+          <td style="color:var(--text3);">{{ forloop.counter }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              {% if emp.photo %}<img src="{{ emp.photo.url }}" class="emp-photo">
+              {% else %}<div class="emp-initial">{{ emp.name|first|upper }}</div>{% endif %}
+              {{ emp.name }}
+            </div>
+          </td>
+          <td><span class="badge badge-blue">{{ emp.batch }}</span></td>
+          <td style="color:var(--text3); font-size:12px;">{{ emp.date_registered }}</td>
+          <td><span class="badge {% if emp.day1_pass %}badge-green{% else %}badge-red{% endif %}">{% if emp.day1_pass %}✓{% else %}✗{% endif %}</span></td>
+          <td><span class="badge {% if emp.day2_pass %}badge-green{% else %}badge-red{% endif %}">{% if emp.day2_pass %}✓{% else %}✗{% endif %}</span></td>
+          <td><span class="badge {% if emp.day3_pass %}badge-green{% else %}badge-red{% endif %}">{% if emp.day3_pass %}✓{% else %}✗{% endif %}</span></td>
+          <td><span class="badge {% if emp.day4_pass %}badge-green{% else %}badge-red{% endif %}">{% if emp.day4_pass %}✓{% else %}✗{% endif %}</span></td>
+          <td>
+            <span class="badge {% if emp.passed_exam %}badge-green{% else %}badge-red{% endif %}">
+              {% if emp.passed_exam %}PASSED{% else %}FAILED{% endif %}
+            </span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9" style="text-align:center;padding:40px;color:var(--text3);">
+            <i class="fas fa-inbox" style="font-size:28px; display:block; margin-bottom:10px;"></i>
+            No employees have completed pre-employment yet.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

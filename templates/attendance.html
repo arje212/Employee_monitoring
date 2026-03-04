@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% block title %}Attendance — CLD{% endblock %}
+{% block page_title %}Face Recognition Attendance{% endblock %}
+{% block nav_attend %}active{% endblock %}
+
+{% block content %}
+<style>
+  .attend-grid {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .camera-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .camera-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .camera-wrap {
+    position: relative;
+    background: #000;
+    aspect-ratio: 4/3;
+    overflow: hidden;
+  }
+
+  #video {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block;
+    transform: scaleX(-1);
+  }
+
+  #canvas { display: none; }
+
+  .camera-overlay {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+  .face-frame {
+    width: 200px; height: 240px;
+    border: 2px solid rgba(59,130,246,0.5);
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    box-shadow: 0 0 0 1000px rgba(0,0,0,0.3);
+    animation: pulse-border 2s ease-in-out infinite;
+  }
+  @keyframes pulse-border {
+    0%, 100% { border-color: rgba(59,130,246,0.4); }
+    50% { border-color: rgba(59,130,246,0.9); }
+  }
+
+  .camera-footer {
+    padding: 16px 20px;
+    display: flex; gap: 10px;
+  }
+
+  .btn-capture {
+    flex: 1; padding: 13px;
+    background: var(--accent); color: white;
+    border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-capture:hover { background: #2563eb; transform: translateY(-1px); }
+  .btn-capture:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Result Panel */
+  .result-panel { display: flex; flex-direction: column; gap: 16px; }
+
+  .status-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+    text-align: center; min-height: 180px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: border-color 0.3s;
+  }
+  .status-card.success { border-color: var(--green); }
+  .status-card.fail { border-color: var(--red); }
+  .status-card.warning { border-color: var(--yellow); }
+
+  .status-icon { font-size: 40px; margin-bottom: 12px; }
+  .status-name { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .status-msg { font-size: 13px; color: var(--text3); }
+  .status-badge { margin-top: 10px; }
+
+  .loading-dots {
+    display: flex; gap: 6px; margin-top: 8px;
+  }
+  .loading-dots span {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); animation: dot-bounce 1.2s infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot-bounce {
+    0%, 100% { transform: translateY(0); opacity: 0.4; }
+    50% { transform: translateY(-8px); opacity: 1; }
+  }
+
+  .log-list {
+    display: flex; flex-direction: column; gap: 8px;
+    max-height: 300px; overflow-y: auto;
+  }
+  .log-item {
+    background: var(--card2); border-radius: 8px;
+    padding: 10px 14px; font-size: 13px;
+    display: flex; align-items: center; gap: 10px;
+    animation: slide-in 0.3s ease;
+  }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .log-icon { font-size: 16px; }
+  .log-text { flex: 1; }
+  .log-name { font-weight: 600; color: var(--text); }
+  .log-time { font-size: 11px; color: var(--text3); }
+
+  .scan-indicator {
+    position: absolute; top: 14px; right: 14px;
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+    padding: 6px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+  }
+  .scan-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+    animation: blink 1.5s ease-in-out infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+</style>
+
+<div class="attend-grid">
+  <!-- Camera -->
+  <div class="camera-card">
+    <div class="camera-header">
+      <div>
+        <div style="font-family:'Syne',sans-serif; font-weight:700;">Live Camera</div>
+        <div style="font-size:12px; color:var(--text3); margin-top:2px;">Position face within the frame</div>
+      </div>
+      <span id="camStatus" class="badge badge-yellow">Initializing</span>
+    </div>
+
+    <div class="camera-wrap">
+      <video id="video" autoplay playsinline></video>
+      <canvas id="canvas"></canvas>
+
+      <div class="camera-overlay">
+        <div class="face-frame"></div>
+      </div>
+
+      <div class="scan-indicator">
+        <div class="scan-dot"></div>
+        LIVE
+      </div>
+    </div>
+
+    <div class="camera-footer">
+      <button id="captureBtn" class="btn-capture" onclick="captureAndVerify()">
+        <i class="fas fa-camera"></i>
+        <span id="captureLabel">Scan Face</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="result-panel">
+    <!-- Status Card -->
+    <div class="status-card" id="statusCard">
+      <div class="status-icon">👁️</div>
+      <div class="status-name">Ready to Scan</div>
+      <div class="status-msg">Click "Scan Face" to verify attendance</div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Today's Log</div>
+        <span id="logCount" class="badge badge-blue">0 scanned</span>
+      </div>
+      <div class="log-list" id="logList">
+        <div style="text-align:center; padding:20px; color:var(--text3); font-size:13px;">
+          No attendance recorded yet
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const captureBtn = document.getElementById('captureBtn');
+const captureLabel = document.getElementById('captureLabel');
+const camStatus = document.getElementById('camStatus');
+const statusCard = document.getElementById('statusCard');
+const logList = document.getElementById('logList');
+let logCount = 0;
+
+// Start camera
+navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } })
+  .then(stream => {
+    video.srcObject = stream;
+    camStatus.className = 'badge badge-green';
+    camStatus.textContent = 'Camera Ready';
+  })
+  .catch(() => {
+    camStatus.className = 'badge badge-red';
+    camStatus.textContent = 'Camera Error';
+  });
+
+function setStatus(type, icon, name, msg) {
+  statusCard.className = 'status-card ' + type;
+  statusCard.innerHTML = `
+    <div class="status-icon">${icon}</div>
+    <div class="status-name">${name}</div>
+    <div class="status-msg">${msg}</div>
+  `;
+}
+
+function setLoading() {
+  statusCard.className = 'status-card';
+  statusCard.innerHTML = `
+    <div class="status-icon">🔍</div>
+    <div class="status-name">Scanning...</div>
+    <div class="status-msg">Matching face with database</div>
+    <div class="loading-dots"><span></span><span></span><span></span></div>
+  `;
+}
+
+function addLog(name, batch, success, already) {
+  const empty = logList.querySelector('div[style]');
+  if (empty) empty.remove();
+
+  logCount++;
+  document.getElementById('logCount').textContent = logCount + ' scanned';
+
+  const now = new Date().toLocaleTimeString();
+  const item = document.createElement('div');
+  item.className = 'log-item';
+  item.innerHTML = `
+    <div class="log-icon">${success ? (already ? '⚠️' : '✅') : '❌'}</div>
+    <div class="log-text">
+      <div class="log-name">${name}</div>
+      <div class="log-time">Batch ${batch} • ${now}</div>
+    </div>
+  `;
+  logList.insertBefore(item, logList.firstChild);
+}
+
+async function captureAndVerify() {
+  captureBtn.disabled = true;
+  captureLabel.textContent = 'Scanning...';
+  setLoading();
+
+  try {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+    const imageData = canvas.toDataURL('image/jpeg', 0.8);
+
+    const form = new FormData();
+    form.append('image', imageData);
+
+    const response = await fetch("{% url 'myapp:attendance_verify' %}", {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+      body: form
+    });
+
+    const data = await response.json();
+
+    if (!data.ok) {
+      setStatus('fail', '⚠️', 'Error', data.error || 'An error occurred');
+    } else if (!data.matched) {
+      setStatus('fail', '🚫', 'No Match Found', data.message || 'Face not recognized');
+    } else if (data.already) {
+      setStatus('warning', '⚠️', data.name, 'Already marked attendance today');
+      addLog(data.name, data.batch, true, true);
+    } else {
+      setStatus('success', '✅', data.name, `Batch ${data.batch} — Attendance recorded!`);
+      addLog(data.name, data.batch, true, false);
+    }
+  } catch (err) {
+    setStatus('fail', '❌', 'Connection Error', 'Could not reach server');
+  } finally {
+    setTimeout(() => {
+      captureBtn.disabled = false;
+      captureLabel.textContent = 'Scan Face';
+    }, 2000);
+  }
+}
+</script>
+{% endblock %}

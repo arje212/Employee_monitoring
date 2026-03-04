@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+{% block title %}Pre-Employment — CLD{% endblock %}
+{% block page_title %}Pre-Employment Tracking{% endblock %}
+{% block nav_pre %}active{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'myapp:register_employee' %}" class="btn btn-primary btn-sm">
+    <i class="fas fa-user-plus"></i> Register Employee
+  </a>
+{% endblock %}
+
+{% block content %}
+<style>
+  .day-section { margin-bottom: 24px; }
+  .day-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .day-badge {
+    display: flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 10px;
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 14px;
+  }
+  .day-badge.d1 { background: rgba(59,130,246,0.15); color: #60a5fa; }
+  .day-badge.d2 { background: rgba(16,185,129,0.15); color: #10b981; }
+  .day-badge.d3 { background: rgba(245,158,11,0.15); color: #f59e0b; }
+  .day-badge.d4 { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+  .day-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px; font-weight: 700;
+  }
+  .day-count {
+    margin-left: auto;
+    font-size: 12px; color: var(--text3);
+    background: var(--card2); padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  /* Score pills */
+  .score-wrap { display: flex; gap: 4px; flex-wrap: wrap; }
+  .score-pill {
+    font-size: 11px; padding: 2px 8px; border-radius: 5px;
+    background: var(--card2); color: var(--text2);
+    white-space: nowrap;
+  }
+  .score-pill.pass { background: rgba(16,185,129,0.1); color: #10b981; }
+  .score-pill.fail { background: rgba(239,68,68,0.1); color: #ef4444; }
+
+  /* Attendance toggle */
+  .att-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    display: inline-block;
+  }
+  .att-dot.present { background: #10b981; box-shadow: 0 0 6px rgba(16,185,129,0.5); }
+  .att-dot.absent { background: #374151; }
+
+  .tab-bar {
+    display: flex; gap: 4px; margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    padding: 10px 18px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; background: none;
+    color: var(--text3); border-bottom: 2px solid transparent;
+    margin-bottom: -1px; transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent); }
+  .tab-btn:hover { color: var(--text); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+
+<!-- Tab nav -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('day1', this)">Day 1</button>
+  <button class="tab-btn" onclick="switchTab('day2', this)">Day 2</button>
+  <button class="tab-btn" onclick="switchTab('day3', this)">Day 3</button>
+  <button class="tab-btn" onclick="switchTab('day4', this)">Day 4</button>
+</div>
+
+<!-- Day 1 -->
+<div id="tab-day1" class="tab-content active">
+  <div class="day-section">
+    <div class="day-header">
+      <div class="day-badge d1">1</div>
+      <div class="day-label">Day 1 — Initial Assessment</div>
+      <div class="day-count">{{ grouped_employees.1|length }} trainee(s)</div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Employee</th>
+              <th>Batch</th>
+              <th>Attendance</th>
+              <th>Part 1</th>
+              <th>Part 2</th>
+              <th>Part 3</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in grouped_employees.1 %}
+            <tr>
+              <td style="color:var(--text3);">{{ forloop.counter }}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  {% if emp.photo %}<img src="{{ emp.photo.url }}" class="emp-photo">
+                  {% else %}<div class="emp-initial">{{ emp.name|first|upper }}</div>{% endif %}
+                  {{ emp.name }}
+                </div>
+              </td>
+              <td><span class="badge badge-blue">{{ emp.batch }}</span></td>
+              <td>
+                <span class="att-dot {% if emp.attendance %}present{% else %}absent{% endif %}"></span>
+                <span style="margin-left:6px; font-size:12px; color:var(--text3);">
+                  {% if emp.attendance %}Present{% else %}Absent{% endif %}
+                </span>
+              </td>
+              <td>{{ emp.part1_score }}/15</td>
+              <td>{{ emp.part2_score }}/10</td>
+              <td>{{ emp.part3_score }}/15</td>
+              <td>
+                <span class="badge {% if emp.day1_pass %}badge-green{% else %}badge-red{% endif %}">
+                  {% if emp.day1_pass %}Pass{% else %}Fail{% endif %}
+                </span>
+              </td>
+              <td>
+                <form method="POST" action="{% url 'myapp:edit_exam' emp.id 1 %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="button" class="btn btn-ghost btn-sm"
+                    onclick="openEditModal({{ emp.id }}, 1, '{{ emp.name }}', {{ emp.part1_score }}, {{ emp.part2_score }}, {{ emp.part3_score }})">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                </form>
+                <a href="{% url 'myapp:delete_exam' emp.id %}" class="btn btn-danger btn-sm"
+                   onclick="return confirm('Delete {{ emp.name }}?')">
+                  <i class="fas fa-trash"></i>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text3);">No trainees for Day 1 today</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 2 -->
+<div id="tab-day2" class="tab-content">
+  <div class="day-section">
+    <div class="day-header">
+      <div class="day-badge d2">2</div>
+      <div class="day-label">Day 2 — Technical Skills</div>
+      <div class="day-count">{{ grouped_employees.2|length }} trainee(s)</div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Employee</th><th>Batch</th><th>Attendance</th>
+              <th>Taping</th><th>Defect 1</th><th>Assessment 1</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in grouped_employees.2 %}
+            <tr>
+              <td style="color:var(--text3);">{{ forloop.counter }}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  {% if emp.photo %}<img src="{{ emp.photo.url }}" class="emp-photo">
+                  {% else %}<div class="emp-initial">{{ emp.name|first|upper }}</div>{% endif %}
+                  {{ emp.name }}
+                </div>
+              </td>
+              <td><span class="badge badge-blue">{{ emp.batch }}</span></td>
+              <td>
+                <span class="att-dot {% if emp.attendance %}present{% else %}absent{% endif %}"></span>
+                <span style="margin-left:6px; font-size:12px; color:var(--text3);">
+                  {% if emp.attendance %}Present{% else %}Absent{% endif %}
+                </span>
+              </td>
+              <td>{{ emp.taping_score }}/15</td>
+              <td>{{ emp.defect1_score }}/10</td>
+              <td>{{ emp.assessment1_score }}/15</td>
+              <td>
+                <span class="badge {% if emp.day2_pass %}badge-green{% else %}badge-red{% endif %}">
+                  {% if emp.day2_pass %}Pass{% else %}Fail{% endif %}
+                </span>
+              </td>
+              <td>
+                <button class="btn btn-ghost btn-sm"
+                  onclick="openEditModal({{ emp.id }}, 2, '{{ emp.name }}', {{ emp.taping_score }}, {{ emp.defect1_score }}, {{ emp.assessment1_score }})">
+                  <i class="fas fa-pen"></i>
+                </button>
+                <a href="{% url 'myapp:delete_exam' emp.id %}" class="btn btn-danger btn-sm"
+                   onclick="return confirm('Delete {{ emp.name }}?')">
+                  <i class="fas fa-trash"></i>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text3);">No trainees for Day 2 today</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 3 -->
+<div id="tab-day3" class="tab-content">
+  <div class="day-section">
+    <div class="day-header">
+      <div class="day-badge d3">3</div>
+      <div class="day-label">Day 3 — Advanced Skills</div>
+      <div class="day-count">{{ grouped_employees.3|length }} trainee(s)</div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Employee</th><th>Batch</th><th>Attendance</th>
+              <th>Pre-Assy</th><th>Defect 2</th><th>Assessment 2</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in grouped_employees.3 %}
+            <tr>
+              <td style="color:var(--text3);">{{ forloop.counter }}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  {% if emp.photo %}<img src="{{ emp.photo.url }}" class="emp-photo">
+                  {% else %}<div class="emp-initial">{{ emp.name|first|upper }}</div>{% endif %}
+                  {{ emp.name }}
+                </div>
+              </td>
+              <td><span class="badge badge-blue">{{ emp.batch }}</span></td>
+              <td>
+                <span class="att-dot {% if emp.attendance %}present{% else %}absent{% endif %}"></span>
+                <span style="margin-left:6px;font-size:12px;color:var(--text3);">
+                  {% if emp.attendance %}Present{% else %}Absent{% endif %}
+                </span>
+              </td>
+              <td>{{ emp.preassy_score }}/15</td>
+              <td>{{ emp.defect2_score }}/10</td>
+              <td>{{ emp.assessment2_score }}/15</td>
+              <td>
+                <span class="badge {% if emp.day3_pass %}badge-green{% else %}badge-red{% endif %}">
+                  {% if emp.day3_pass %}Pass{% else %}Fail{% endif %}
+                </span>
+              </td>
+              <td>
+                <button class="btn btn-ghost btn-sm"
+                  onclick="openEditModal({{ emp.id }}, 3, '{{ emp.name }}', {{ emp.preassy_score }}, {{ emp.defect2_score }}, {{ emp.assessment2_score }})">
+                  <i class="fas fa-pen"></i>
+                </button>
+                <a href="{% url 'myapp:delete_exam' emp.id %}" class="btn btn-danger btn-sm"
+                   onclick="return confirm('Delete {{ emp.name }}?')">
+                  <i class="fas fa-trash"></i>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text3);">No trainees for Day 3 today</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Day 4 -->
+<div id="tab-day4" class="tab-content">
+  <div class="day-section">
+    <div class="day-header">
+      <div class="day-badge d4">4</div>
+      <div class="day-label">Day 4 — Compliance & Safety</div>
+      <div class="day-count">{{ grouped_employees.4|length }} trainee(s)</div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Employee</th><th>Batch</th><th>Attendance</th>
+              <th>QMS</th><th>5S</th><th>ISMS</th><th>Safety</th><th>EMS</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in grouped_employees.4 %}
+            <tr>
+              <td style="color:var(--text3);">{{ forloop.counter }}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  {% if emp.photo %}<img src="{{ emp.photo.url }}" class="emp-photo">
+                  {% else %}<div class="emp-initial">{{ emp.name|first|upper }}</div>{% endif %}
+                  {{ emp.name }}
+                </div>
+              </td>
+              <td><span class="badge badge-blue">{{ emp.batch }}</span></td>
+              <td>
+                <span class="att-dot {% if emp.attendance %}present{% else %}absent{% endif %}"></span>
+                <span style="margin-left:6px;font-size:12px;color:var(--text3);">
+                  {% if emp.attendance %}Present{% else %}Absent{% endif %}
+                </span>
+              </td>
+              <td>{{ emp.qms_score }}/10</td>
+              <td>{{ emp.basic5s_score }}/10</td>
+              <td>{{ emp.isms_score }}/10</td>
+              <td>{{ emp.safety_score }}/10</td>
+              <td>{{ emp.ems_score }}/10</td>
+              <td>
+                <span class="badge {% if emp.day4_pass %}badge-green{% else %}badge-red{% endif %}">
+                  {% if emp.day4_pass %}Pass{% else %}Fail{% endif %}
+                </span>
+              </td>
+              <td>
+                <button class="btn btn-ghost btn-sm"
+                  onclick="openDay4Modal({{ emp.id }}, '{{ emp.name }}', {{ emp.qms_score }}, {{ emp.basic5s_score }}, {{ emp.isms_score }}, {{ emp.safety_score }}, {{ emp.ems_score }})">
+                  <i class="fas fa-pen"></i>
+                </button>
+                <a href="{% url 'myapp:delete_exam' emp.id %}" class="btn btn-danger btn-sm"
+                   onclick="return confirm('Delete {{ emp.name }}?')">
+                  <i class="fas fa-trash"></i>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="11" style="text-align:center;padding:30px;color:var(--text3);">No trainees for Day 4 today</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal (Days 1-3) -->
+<div id="editModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:999; align-items:center; justify-content:center;">
+  <div class="card" style="width:420px; border-color: var(--accent);">
+    <div class="card-header">
+      <div class="card-title" id="modalTitle">Edit Scores</div>
+      <button onclick="closeModal()" style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:18px;">✕</button>
+    </div>
+    <form id="editForm" method="POST">
+      {% csrf_token %}
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:16px;">
+        <div class="form-group">
+          <label class="form-label" id="lbl1">Part 1</label>
+          <input type="number" name="part1_score" id="inp1" class="form-control" min="0"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" id="lbl2">Part 2</label>
+          <input type="number" name="part2_score" id="inp2" class="form-control" min="0"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label" id="lbl3">Part 3</label>
+          <input type="number" name="part3_score" id="inp3" class="form-control" min="0"/>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Save Changes</button>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Modal Day 4 -->
+<div id="editModal4" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:999; align-items:center; justify-content:center;">
+  <div class="card" style="width:480px; border-color: var(--accent);">
+    <div class="card-header">
+      <div class="card-title" id="modalTitle4">Edit Day 4 Scores</div>
+      <button onclick="closeModal4()" style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:18px;">✕</button>
+    </div>
+    <form id="editForm4" method="POST">
+      {% csrf_token %}
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+        <div class="form-group">
+          <label class="form-label">QMS Score</label>
+          <input type="number" name="qms_score" id="d4_qms" class="form-control" min="0"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Basic 5S</label>
+          <input type="number" name="basic5s_score" id="d4_5s" class="form-control" min="0"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ISMS</label>
+          <input type="number" name="isms_score" id="d4_isms" class="form-control" min="0"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Safety</label>
+          <input type="number" name="safety_score" id="d4_safety" class="form-control" min="0"/>
+        </div>
+        <div class="form-group" style="grid-column:span 2;">
+          <label class="form-label">EMS</label>
+          <input type="number" name="ems_score" id="d4_ems" class="form-control" min="0"/>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Save Changes</button>
+    </form>
+  </div>
+</div>
+
+<script>
+function switchTab(day, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + day).classList.add('active');
+  btn.classList.add('active');
+}
+
+const dayLabels = {
+  1: ['Part 1', 'Part 2', 'Part 3'],
+  2: ['Taping', 'Defect 1', 'Assessment 1'],
+  3: ['Pre-Assy', 'Defect 2', 'Assessment 2'],
+};
+
+function openEditModal(id, day, name, s1, s2, s3) {
+  const labels = dayLabels[day] || ['Part 1', 'Part 2', 'Part 3'];
+  document.getElementById('modalTitle').textContent = `Edit Day ${day} — ${name}`;
+  document.getElementById('lbl1').textContent = labels[0];
+  document.getElementById('lbl2').textContent = labels[1];
+  document.getElementById('lbl3').textContent = labels[2];
+  document.getElementById('inp1').value = s1;
+  document.getElementById('inp2').value = s2;
+  document.getElementById('inp3').value = s3;
+  document.getElementById('editForm').action = `/edit-exam/${id}/${day}/`;
+  const m = document.getElementById('editModal');
+  m.style.display = 'flex';
+}
+function closeModal() { document.getElementById('editModal').style.display = 'none'; }
+
+function openDay4Modal(id, name, qms, s5, isms, safety, ems) {
+  document.getElementById('modalTitle4').textContent = `Edit Day 4 — ${name}`;
+  document.getElementById('d4_qms').value = qms;
+  document.getElementById('d4_5s').value = s5;
+  document.getElementById('d4_isms').value = isms;
+  document.getElementById('d4_safety').value = safety;
+  document.getElementById('d4_ems').value = ems;
+  document.getElementById('editForm4').action = `/edit-exam/${id}/4/`;
+  document.getElementById('editModal4').style.display = 'flex';
+}
+function closeModal4() { document.getElementById('editModal4').style.display = 'none'; }
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Licenses — CLD{% endblock %}
+{% block page_title %}License Records{% endblock %}
+{% block nav_license %}active{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">License Records</div>
+    <span class="badge badge-blue">{{ licenses|length }} record(s)</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Employee</th>
+          <th>License Number</th>
+          <th>License Type</th>
+          <th>Date Issued</th>
+          <th>Expiry Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lic in licenses %}
+        <tr>
+          <td style="color:var(--text3);">{{ forloop.counter }}</td>
+          <td>{{ lic.employee }}</td>
+          <td><span class="badge badge-blue">{{ lic.license_number }}</span></td>
+          <td>{{ lic.license_type }}</td>
+          <td style="color:var(--text3); font-size:12px;">{{ lic.date_issued }}</td>
+          <td>
+            {% if lic.expiry_date %}
+              <span class="badge badge-yellow">{{ lic.expiry_date }}</span>
+            {% else %}
+              <span style="color:var(--text3);">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" style="text-align:center; padding:40px; color:var(--text3);">
+            <i class="fas fa-id-card" style="font-size:28px; display:block; margin-bottom:10px;"></i>
+            No license records found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}CLD Management System{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #080c14;
+      --bg2: #0d1421;
+      --card: #111827;
+      --card2: #1a2235;
+      --border: #1e2d45;
+      --accent: #3b82f6;
+      --accent2: #60a5fa;
+      --accent-glow: rgba(59,130,246,0.15);
+      --green: #10b981;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #f1f5f9;
+      --text2: #94a3b8;
+      --text3: #475569;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, h4 { font-family: 'Syne', sans-serif; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: fixed; top: 0; left: 0;
+      width: 240px; height: 100vh;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      z-index: 100;
+    }
+
+    .sidebar-logo {
+      padding: 28px 24px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-logo .logo-text {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px; font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+    .sidebar-logo .logo-sub {
+      font-size: 11px; color: var(--text3);
+      margin-top: 2px; letter-spacing: 1px; text-transform: uppercase;
+    }
+
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+
+    .nav-label {
+      font-size: 10px; font-weight: 600; color: var(--text3);
+      letter-spacing: 1.5px; text-transform: uppercase;
+      padding: 0 12px; margin: 16px 0 8px;
+    }
+
+    .nav-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      color: var(--text2); text-decoration: none;
+      font-size: 14px; font-weight: 500;
+      transition: all 0.15s ease;
+      margin-bottom: 2px;
+    }
+    .nav-link:hover { background: var(--card2); color: var(--text); }
+    .nav-link.active { background: var(--accent-glow); color: var(--accent2); }
+    .nav-link i { width: 18px; text-align: center; font-size: 13px; }
+
+    .sidebar-footer {
+      padding: 16px 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .user-card {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+    }
+    .user-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--accent-glow); border: 1px solid var(--accent);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: var(--accent2); font-weight: 700;
+    }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .user-name { font-size: 13px; font-weight: 600; }
+    .user-role { font-size: 11px; color: var(--text3); }
+
+    /* ── Main Content ── */
+    .main {
+      margin-left: 240px;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(8,12,20,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .topbar-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 16px; font-weight: 700;
+    }
+
+    .topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+    .page-content { padding: 28px; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; }
+
+    /* ── Stats Grid ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .stat-card:hover { border-color: var(--accent); }
+    .stat-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+    .stat-card.blue::before { background: var(--accent); }
+    .stat-card.green::before { background: var(--green); }
+    .stat-card.yellow::before { background: var(--yellow); }
+    .stat-card.red::before { background: var(--red); }
+
+    .stat-label { font-size: 12px; color: var(--text3); font-weight: 500; margin-bottom: 8px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; }
+    .stat-icon {
+      position: absolute; right: 16px; top: 16px;
+      font-size: 22px; opacity: 0.15;
+    }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    thead th {
+      text-align: left; padding: 10px 14px;
+      font-size: 11px; font-weight: 600;
+      color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid rgba(30,45,69,0.5); transition: background 0.12s; }
+    tbody tr:hover { background: var(--card2); }
+    tbody td { padding: 11px 14px; color: var(--text2); }
+    tbody td:first-child { color: var(--text); font-weight: 500; }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge-green { background: rgba(16,185,129,0.12); color: #10b981; }
+    .badge-red { background: rgba(239,68,68,0.12); color: #ef4444; }
+    .badge-yellow { background: rgba(245,158,11,0.12); color: #f59e0b; }
+    .badge-blue { background: rgba(59,130,246,0.12); color: #60a5fa; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 18px; border-radius: 8px;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer; border: none; text-decoration: none;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-ghost {
+      background: transparent; color: var(--text2);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--card2); color: var(--text); }
+    .btn-danger { background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.2); }
+    .btn-danger:hover { background: rgba(239,68,68,0.2); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    /* ── Forms ── */
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text3); margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+    .form-control {
+      width: 100%; padding: 10px 14px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text);
+      font-size: 14px; font-family: 'DM Sans', sans-serif;
+      transition: border-color 0.15s;
+    }
+    .form-control:focus { outline: none; border-color: var(--accent); }
+
+    /* ── Messages ── */
+    .messages { margin-bottom: 20px; }
+    .alert {
+      padding: 12px 16px; border-radius: 8px;
+      font-size: 13.5px; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .alert-success { background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.2); }
+    .alert-error { background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.2); }
+
+    /* ── Photo thumb ── */
+    .emp-photo {
+      width: 32px; height: 32px; border-radius: 50%;
+      object-fit: cover; border: 1px solid var(--border);
+    }
+    .emp-initial {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--card2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: var(--accent2);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-text">CLD</div>
+    <div class="logo-sub">Management System</div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-label">Main</div>
+    <a href="{% url 'myapp:admin_view' %}" class="nav-link {% block nav_admin %}{% endblock %}">
+      <i class="fas fa-th-large"></i> Dashboard
+    </a>
+    <a href="{% url 'myapp:pre_employment' %}" class="nav-link {% block nav_pre %}{% endblock %}">
+      <i class="fas fa-user-clock"></i> Pre-Employment
+    </a>
+    <a href="{% url 'myapp:masterlist' %}" class="nav-link {% block nav_master %}{% endblock %}">
+      <i class="fas fa-list-check"></i> Masterlist
+    </a>
+
+    <div class="nav-label">Tools</div>
+    <a href="{% url 'myapp:attendance' %}" class="nav-link {% block nav_attend %}{% endblock %}">
+      <i class="fas fa-camera"></i> Attendance
+    </a>
+    <a href="{% url 'myapp:license_panel' %}" class="nav-link {% block nav_license %}{% endblock %}">
+      <i class="fas fa-id-card"></i> Licenses
+    </a>
+    <a href="{% url 'myapp:register_employee' %}" class="nav-link {% block nav_reg %}{% endblock %}">
+      <i class="fas fa-user-plus"></i> Register Employee
+    </a>
+    <a href="{% url 'myapp:register' %}" class="nav-link {% block nav_reg_admin %}{% endblock %}">
+      <i class="fas fa-shield-halved"></i> Add Admin
+    </a>
+
+    <div class="nav-label">Account</div>
+    <a href="{% url 'myapp:logout' %}" class="nav-link" style="color:#ef4444;">
+      <i class="fas fa-right-from-bracket"></i> Logout
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">
+        {% if photo_url %}
+          <img src="{{ photo_url }}" alt="admin">
+        {% else %}
+          {{ admin.username|first|upper }}
+        {% endif %}
+      </div>
+      <div>
+        <div class="user-name">{{ admin.username }}</div>
+        <div class="user-role">Administrator</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+    <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+  </div>
+  <div class="page-content">
+    {% if messages %}
+    <div class="messages">
+      {% for msg in messages %}
+        <div class="alert {% if msg.tags == 'success' %}alert-success{% else %}alert-error{% endif %}">
+          <i class="fas {% if msg.tags == 'success' %}fa-circle-check{% else %}fa-circle-exclamation{% endif %}"></i>
+          {{ msg }}
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+{% else %}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>
